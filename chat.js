@@ -169,6 +169,14 @@ async function charger(){
     for (const x of records.values()) if (x.course === "Kujota 2" && x.t < 1794853967630){ x.tf += 10; x.t = Date.now(); corr.push(x); }
     if (corr.length){ ecrire({ f: "upsert", t: "dx_records", conflit: "joueur,course,voiture", l: corr }); journal("Kujota 2 : +10 s sur", corr.length, "temps"); }
   } catch (e){ journal("correction Kujota 2 :", e.message); }
+  /* Soopney : refonte des événements, les temps au tour d'avant sont remis à 1:20 (une fois : le temps
+     corrigé reçoit la date du jour) et le défi « 1:15 au tour » est retiré des stats d'avant. */
+  try { const COUPURE = 1797106645051, corr = [];
+    for (const x of records.values()) if ((x.course === "Soopney" || x.course === "Soopney 2") && x.t < COUPURE && x.tour != null && x.tour < 80){ x.tour = 80; x.t = Date.now(); corr.push(x); }
+    if (corr.length){ ecrire({ f: "upsert", t: "dx_records", conflit: "joueur,course,voiture", l: corr }); journal("Soopney : tours remis à 1:20 sur", corr.length, "temps"); }
+    let nd = 0; for (const x of comptes.values()){ const st = x.stats; if (st && Array.isArray(st.defis) && (+st.maj || 0) < COUPURE && st.defis.includes("soopney-tour")){ st.defis = st.defis.filter(d => d !== "soopney-tour"); nd++; } }
+    if (nd) journal("Soopney : défi 1:15 retiré à", nd, "joueurs");
+  } catch (e){ journal("reset Soopney :", e.message); }
   pret = true;
 }
 const chargement = charger();
