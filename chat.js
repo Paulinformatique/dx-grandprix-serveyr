@@ -507,7 +507,16 @@ function statsPropres(s){
            liste: Array.isArray(s.liste) ? s.liste.slice(0, 60).map(t) : [],
            jouees: n(s.jouees), podiums: n(s.podiums), victoires: n(s.victoires),
            argent: Number.isFinite(+s.argent) ? Math.max(0, Math.min(1e13, Math.round(+s.argent))) : 0,
-           defis: Array.isArray(s.defis) ? s.defis.slice(0, 40).map(t).filter(x => /^[a-z0-9-]{2,30}$/.test(x)) : [], maj: Date.now() };
+           defis: Array.isArray(s.defis) ? s.defis.slice(0, 60).map(t).filter(x => /^[a-z0-9-]{2,30}$/.test(x)) : [], cr: carrierePropre(s.cr), maj: Date.now() };
+}
+// le mode carrière : où en est le joueur (pour l'espace Trapezoidu)
+function carrierePropre(c){
+  if (!c || typeof c !== "object") return null;
+  const n = (v, m) => Number.isFinite(+v) ? Math.max(0, Math.min(m, Math.round(+v))) : 0;
+  const t = v => String(v || "").replace(/[\u0000-\u001f<>]/g, "").slice(0, 40);
+  return { n: n(c.n, 9999), k: n(c.k, 99), tot: n(c.tot, 99), rang: c.rang == null ? null : n(c.rang, 99), pts: n(c.pts, 99999), v: n(c.v, 99),
+    ecurie: t(c.ecurie), voiture: t(c.voiture), fini: n(c.fini, 9999), meilleur: c.meilleur == null ? null : n(c.meilleur, 99), titres: n(c.titres, 9999),
+    prochaine: t(c.prochaine), dernier: t(c.dernier), leader: t(c.leader) };
 }
 
 /* ───────────── Messages reçus ───────────── */
@@ -697,7 +706,10 @@ async function recevoir(c, d, ctx){
       const cible = m.find(x => x.login) || [...m].sort((a, b) => (b.vu || 0) - (a.vu || 0))[0];
       return { nom: l[0].nom, cible: cible.id, membres: m };
     }).filter(g => g.membres.some(x => x.records || x.courses)).sort((a, b) => a.nom.localeCompare(b.nom));
-    return envoyer(c, { t: "c-admin", enLigne: enL, comptes: comptes.size, groupes: groupesJeu, parties: pt, idees: id2, tous, comptesDX: cdx, comptesDXActifs: comptesDX === true, memeNom });
+    // le mode carrière : qui l'a lancé, et où il en est (les plus avancés d'abord)
+    const carrieres = [...comptes.values()].filter(x => x.stats && x.stats.cr).map(x => ({ id: x.id, nom: x.nom, enLigne: enLigne.has(x.id), maj: x.stats.maj || null, cr: x.stats.cr }))
+      .sort((a, b) => (b.cr.fini - a.cr.fini) || (b.cr.n - a.cr.n) || (b.cr.k - a.cr.k));
+    return envoyer(c, { t: "c-admin", carrieres, enLigne: enL, comptes: comptes.size, groupes: groupesJeu, parties: pt, idees: id2, tous, comptesDX: cdx, comptesDXActifs: comptesDX === true, memeNom });
   }
   // l'administrateur envoie le message « on a retrouvé ton compte » à un joueur
   if (d.t === "c-admin-annonce"){
