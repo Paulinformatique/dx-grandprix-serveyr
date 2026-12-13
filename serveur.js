@@ -374,7 +374,7 @@ const MODES = ["course", "championnat", "equipes", "elimination", "chat", "roi",
 const MODES_EQUIPES = ["equipes", "relais", "duo"];
 const CHOIX_VOITURES = ["m3", "garage", "hasard"];
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const NB_VOITURES = 18;
+const NB_VOITURES = 20;
 // championnat : les 30 courses + 2 tirées en double (32 = 8 championnats de 4), mélangées ;
 // jamais deux fois la même course dans un championnat
 function nouveauPaquet(liste){
